@@ -26,7 +26,6 @@ data:
         host: {{ .Values.db.host }}
         port: {{ .Values.db.port }}
         username: {{ .Values.db.username }}
-        password: {{ .Values.db.password }}
         database: {{ .Values.db.database }}
         sslmode: {{ .Values.db.sslmode }}
     logging:
