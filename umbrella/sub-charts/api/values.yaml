@@ -5,6 +5,46 @@
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
+# Defaults below are placeholders for standalone linting; real values come from the umbrella chart.
+targetNamespace: api-smotra-net
+
+images:
+  api:
+    repository: ghcr.io/smotra-monitoring/api-server
+    pullPolicy: IfNotPresent
+    tag: ""
+  dbMigrations:
+    repository: ghcr.io/smotra-monitoring/db
+    pullPolicy: IfNotPresent
+    tag: ""
+  db:
+    repository: timescale/timescaledb
+    pullPolicy: IfNotPresent
+    tag: latest-pg16
+  http_limiter:
+    repository: ghcr.io/smotra-monitoring/http-limiter
+    pullPolicy: IfNotPresent
+    tag: latest
+
+db:
+  host: db-0.db
+  port: 5432
+  superuser: postgres
+  database: smotra
+  username: smotra
+  password: "placeholder"
+  sslmode: disable
+
+persistence: {}
+  # existingClaim: "postgres-data-pvc"
+  # accessMode: ReadWriteOnce
+  # size: 10Gi
+
+http_limiter:
+  httpRoute:
+    hostnames:
+      - http-limiter.example.local
+
 # This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
 imagePullSecrets: []
 # This is to override the chart name.
@@ -69,7 +109,9 @@ ingress:
 # -- Expose the service via gateway-api HTTPRoute
 # Requires Gateway API resources and suitable controller installed within the cluster
 # (see: https://gateway-api.sigs.k8s.io/guides/)
-httpRoute: {}
+httpRoute:
+  hostnames:
+    - api.example.local
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
