@@ -6,7 +6,7 @@
 
 # Ignore downloaded chart dependencies 
 # (Only if you prefer fetching them during CI/CD via 'helm dependency update')
-charts/
+charts/*.tgz
 # Note: Un-comment the line below if you prefer to commit sub-charts manually
 # !charts/
 
