@@ -38,13 +38,21 @@ db:
   sslmode: disable
 
 aggregation:
-  # Daily aggregation CronJob; command is a placeholder until the real job exists.
-  schedule: "0 2 * * *"
+  # Commands are placeholders until the real jobs exist.
   image: postgres:16-alpine
-  command:
-    - sh
-    - -c
-    - echo "TODO: daily aggregation" && psql -c "SELECT current_user"
+  jobs:
+    daily:
+      schedule: "0 2 * * *"
+      command:
+        - sh
+        - -c
+        - echo "TODO: daily aggregation" && psql -c "SELECT current_user"
+    monthly:
+      schedule: "0 3 1 * *"
+      command:
+        - sh
+        - -c
+        - echo "TODO: monthly aggregation" && psql -c "SELECT current_user"
 
 persistence: {}
   # existingClaim: "postgres-data-pvc"
