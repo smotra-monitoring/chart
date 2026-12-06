@@ -58,31 +58,68 @@ spec:
                 secretKeyRef:
                   name: db-superuser-password
                   key: database-password
+            - name: MIGRATOR_USER
+              value: "{{ .Values.db.users.migrator }}"
             - name: APP_USER
-              value: "{{ .Values.db.username }}"
+              value: "{{ .Values.db.users.app }}"
+            - name: AGGR_USER
+              value: "{{ .Values.db.users.aggregator }}"
             - name: APP_DB
               value: "{{ .Values.db.database }}"
+            - name: MIGRATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-migrator-password
+                  key: database-password
             - name: APP_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: db-app-password
+                  key: database-password
+            - name: AGGR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-aggregator-password
                   key: database-password
           command:
             - sh
             - -c
             - |
               psql -v ON_ERROR_STOP=1 -d postgres \
-                -v app_user="$APP_USER" -v app_pass="$APP_PASSWORD" -v app_db="$APP_DB" <<'SQL'
-              SELECT format('CREATE ROLE %I LOGIN', :'app_user')
-               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_user')\gexec
-              ALTER ROLE :"app_user" WITH LOGIN PASSWORD :'app_pass';
-              SELECT format('CREATE DATABASE %I OWNER %I', :'app_db', :'app_user')
+                -v migrator="$MIGRATOR_USER" -v migrator_pass="$MIGRATOR_PASSWORD" \
+                -v app="$APP_USER" -v app_pass="$APP_PASSWORD" \
+                -v aggr="$AGGR_USER" -v aggr_pass="$AGGR_PASSWORD" \
+                -v app_db="$APP_DB" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', r)
+                FROM unnest(ARRAY[:'migrator', :'app', :'aggr']) AS r
+               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = r)\gexec
+              ALTER ROLE :"migrator" WITH LOGIN PASSWORD :'migrator_pass';
+              ALTER ROLE :"app" WITH LOGIN PASSWORD :'app_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+              ALTER ROLE :"aggr" WITH LOGIN PASSWORD :'aggr_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+              SELECT format('CREATE DATABASE %I OWNER %I', :'app_db', :'migrator')
                WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'app_db')\gexec
               REVOKE CONNECT ON DATABASE :"app_db" FROM PUBLIC;
-              GRANT CONNECT ON DATABASE :"app_db" TO :"app_user";
+              GRANT CONNECT ON DATABASE :"app_db" TO :"migrator", :"app", :"aggr";
               \c :"app_db"
               -- timescaledb is not a trusted extension, so the superuser must create it
               CREATE EXTENSION IF NOT EXISTS timescaledb;
+              ALTER SCHEMA public OWNER TO :"migrator";
+              REVOKE ALL ON SCHEMA public FROM PUBLIC;
+              GRANT USAGE ON SCHEMA public TO :"app", :"aggr";
+              -- aggregator creates its own tables only in agg
+              CREATE SCHEMA IF NOT EXISTS agg AUTHORIZATION :"migrator";
+              GRANT USAGE ON SCHEMA agg TO :"app";
+              GRANT USAGE, CREATE ON SCHEMA agg TO :"aggr";
+              -- tables created later by migrations
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA public
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"app", :"aggr";
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA public
+                GRANT USAGE, SELECT ON SEQUENCES TO :"app", :"aggr";
+              -- aggregate tables created by the aggregator
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"aggr" IN SCHEMA agg
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"app";
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"aggr" IN SCHEMA agg
+                GRANT USAGE, SELECT ON SEQUENCES TO :"app";
               SQL
         - name: run-migrations
           image: "{{ .Values.images.dbMigrations.repository }}:{{ .Values.images.dbMigrations.tag | default .Chart.AppVersion }}"
@@ -93,7 +130,7 @@ spec:
             - name: DATABASE_PORT
               value: "{{ .Values.db.port }}"
             - name: DATABASE_USER
-              value: "{{ .Values.db.username }}"
+              value: "{{ .Values.db.users.migrator }}"
             - name: DATABASE_NAME
               value: "{{ .Values.db.database }}"
             - name: DATABASE_SSLMODE
@@ -101,7 +138,7 @@ spec:
             - name: DATABASE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: db-app-password
+                  name: db-migrator-password
                   key: database-password
       containers:
         - name: {{ .Chart.Name }}

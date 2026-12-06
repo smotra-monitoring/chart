@@ -1,4 +1,4 @@
-{{- range $secretName := list "db-superuser-password" "db-app-password" }}
+{{- range $secretName := list "db-superuser-password" "db-migrator-password" "db-app-password" "db-aggregator-password" }}
 {{- $existingSecret := lookup "v1" "Secret" $.Values.targetNamespace $secretName }}
 ---
 apiVersion: v1

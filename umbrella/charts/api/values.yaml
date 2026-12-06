@@ -31,9 +31,20 @@ db:
   port: 5432
   superuser: postgres
   database: smotra
-  username: smotra
-  password: "placeholder"
+  users:
+    migrator: smotra_migrator
+    app: smotra_app
+    aggregator: smotra_aggregator
   sslmode: disable
+
+aggregation:
+  # Daily aggregation CronJob; command is a placeholder until the real job exists.
+  schedule: "0 2 * * *"
+  image: postgres:16-alpine
+  command:
+    - sh
+    - -c
+    - echo "TODO: daily aggregation" && psql -c "SELECT current_user"
 
 persistence: {}
   # existingClaim: "postgres-data-pvc"
