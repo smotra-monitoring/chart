@@ -46,13 +46,13 @@ aggregation:
       command:
         - sh
         - -c
-        - echo "TODO: daily aggregation" && psql -c "SELECT current_user"
+        - 'echo "TODO: daily aggregation" && psql -c "SELECT current_user"'
     monthly:
       schedule: "0 3 1 * *"
       command:
         - sh
         - -c
-        - echo "TODO: monthly aggregation" && psql -c "SELECT current_user"
+        - 'echo "TODO: monthly aggregation" && psql -c "SELECT current_user"'
 
 persistence: {}
   # existingClaim: "postgres-data-pvc"
