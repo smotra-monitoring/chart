@@ -2,7 +2,7 @@ apiVersion: v2
 name: smotra
 description: Smotra-monitoring umbrella chart
 type: application
-version: 0.12.0
+version: 0.13.0
 icon: "https://raw.githubusercontent.com/smotra-monitoring/logos/refs/heads/master/light_200_200.png"
 dependencies:
   - name: frontend
