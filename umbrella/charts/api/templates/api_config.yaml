@@ -25,8 +25,7 @@ data:
             connmaxidletime: 5m0s
         host: {{ .Values.db.host }}
         port: {{ .Values.db.port }}
-        username: {{ .Values.db.username }}
-        password: {{ .Values.db.password }}
+        username: {{ .Values.db.users.app }}
         database: {{ .Values.db.database }}
         sslmode: {{ .Values.db.sslmode }}
     logging:

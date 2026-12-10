@@ -32,9 +32,12 @@ api:
   db:
     host: db-0.db
     port: 5432
-    username: postgres
-    password: "this_is_a_placeholder,_the_actual_password_is_stored_in_a_Kubernetes_secret"
-    database: postgres
+    superuser: postgres
+    database: smotra
+    users:
+      migrator: smotra_migrator
+      app: smotra_app
+      aggregator: smotra_aggregator
     sslmode: disable
   persistence:
     fake: value

@@ -28,14 +28,12 @@ spec:
             # which causes PostgreSQL to fail on startup, due to PGDATA folder is not empty
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
-            - name: POSTGRES_DB
-              value: "{{ .Values.db.database }}"
             - name: POSTGRES_USER
-              value: "{{ .Values.db.username }}"
+              value: "{{ .Values.db.superuser }}"
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: db-password
+                  name: db-superuser-password
                   key: database-password
           resources:
             limits:

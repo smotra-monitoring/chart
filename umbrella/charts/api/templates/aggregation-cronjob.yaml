@@ -1,0 +1,43 @@
+{{- range $name, $job := .Values.aggregation.jobs }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-aggregation-{{ $name }}
+  namespace: {{ $.Values.targetNamespace }}
+  labels:
+    {{- include "test.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ $job.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "test.labels" $ | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: aggregation
+              image: {{ $.Values.aggregation.image | quote }}
+              env:
+                - name: PGHOST
+                  value: "{{ $.Values.db.host }}"
+                - name: PGPORT
+                  value: "{{ $.Values.db.port }}"
+                - name: PGDATABASE
+                  value: "{{ $.Values.db.database }}"
+                - name: PGUSER
+                  value: "{{ $.Values.db.users.aggregator }}"
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-aggregator-password
+                      key: database-password
+              command:
+                {{- toYaml $job.command | nindent 16 }}
+{{- end }}

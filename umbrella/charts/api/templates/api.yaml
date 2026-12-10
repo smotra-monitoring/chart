@@ -1,0 +1,196 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "test.fullname" . }}
+  namespace: {{ .Values.targetNamespace }}
+  labels:
+    {{- include "test.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "test.selectorLabels-api" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "test.labels-api" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # serviceAccountName: {{ include "test.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: wait-for-db
+          image: postgres:16-alpine
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h {{ .Values.db.host }} -p {{ .Values.db.port }} -U {{ .Values.db.superuser }}; do
+                echo "Waiting for database ({{ .Values.db.host }}) to become available..."
+                sleep 2
+              done
+        - name: db-bootstrap
+          image: postgres:16-alpine
+          env:
+            - name: PGHOST
+              value: "{{ .Values.db.host }}"
+            - name: PGPORT
+              value: "{{ .Values.db.port }}"
+            - name: PGUSER
+              value: "{{ .Values.db.superuser }}"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-superuser-password
+                  key: database-password
+            - name: MIGRATOR_USER
+              value: "{{ .Values.db.users.migrator }}"
+            - name: APP_USER
+              value: "{{ .Values.db.users.app }}"
+            - name: AGGR_USER
+              value: "{{ .Values.db.users.aggregator }}"
+            - name: APP_DB
+              value: "{{ .Values.db.database }}"
+            - name: MIGRATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-migrator-password
+                  key: database-password
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-app-password
+                  key: database-password
+            - name: AGGR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-aggregator-password
+                  key: database-password
+          command:
+            - sh
+            - -c
+            - |
+              psql -v ON_ERROR_STOP=1 -d postgres \
+                -v migrator="$MIGRATOR_USER" -v migrator_pass="$MIGRATOR_PASSWORD" \
+                -v app="$APP_USER" -v app_pass="$APP_PASSWORD" \
+                -v aggr="$AGGR_USER" -v aggr_pass="$AGGR_PASSWORD" \
+                -v app_db="$APP_DB" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', r)
+                FROM unnest(ARRAY[:'migrator', :'app', :'aggr']) AS r
+               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = r)\gexec
+              ALTER ROLE :"migrator" WITH LOGIN PASSWORD :'migrator_pass';
+              ALTER ROLE :"app" WITH LOGIN PASSWORD :'app_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+              ALTER ROLE :"aggr" WITH LOGIN PASSWORD :'aggr_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+              SELECT format('CREATE DATABASE %I OWNER %I', :'app_db', :'migrator')
+               WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'app_db')\gexec
+              REVOKE CONNECT ON DATABASE :"app_db" FROM PUBLIC;
+              GRANT CONNECT ON DATABASE :"app_db" TO :"migrator", :"app", :"aggr";
+              \c :"app_db"
+              -- timescaledb is not a trusted extension, so the superuser must create it
+              CREATE EXTENSION IF NOT EXISTS timescaledb;
+              ALTER SCHEMA public OWNER TO :"migrator";
+              REVOKE ALL ON SCHEMA public FROM PUBLIC;
+              GRANT USAGE ON SCHEMA public TO :"app", :"aggr";
+              -- aggregator creates its own tables only in agg
+              CREATE SCHEMA IF NOT EXISTS agg AUTHORIZATION :"migrator";
+              GRANT USAGE ON SCHEMA agg TO :"app";
+              GRANT USAGE, CREATE ON SCHEMA agg TO :"aggr";
+              -- tables created later by migrations
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA public
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"app", :"aggr";
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA public
+                GRANT USAGE, SELECT ON SEQUENCES TO :"app", :"aggr";
+              -- aggregate tables created by the aggregator
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"aggr" IN SCHEMA agg
+                GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"app";
+              ALTER DEFAULT PRIVILEGES FOR ROLE :"aggr" IN SCHEMA agg
+                GRANT USAGE, SELECT ON SEQUENCES TO :"app";
+              SQL
+        - name: run-migrations
+          image: "{{ .Values.images.dbMigrations.repository }}:{{ .Values.images.dbMigrations.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.images.dbMigrations.pullPolicy }}
+          env:
+            - name: DATABASE_HOST
+              value: "{{ .Values.db.host }}"
+            - name: DATABASE_PORT
+              value: "{{ .Values.db.port }}"
+            - name: DATABASE_USER
+              value: "{{ .Values.db.users.migrator }}"
+            - name: DATABASE_NAME
+              value: "{{ .Values.db.database }}"
+            - name: DATABASE_SSLMODE
+              value: "{{ .Values.db.sslmode }}"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-migrator-password
+                  key: database-password
+      containers:
+        - name: {{ .Chart.Name }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: "{{ .Values.images.api.repository }}:{{ .Values.images.api.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.images.api.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          env:
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-app-password
+                  key: database-password
+            {{- if .Values.env }}
+            {{- toYaml .Values.env | nindent 12 }}
+            {{- end }}
+
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
