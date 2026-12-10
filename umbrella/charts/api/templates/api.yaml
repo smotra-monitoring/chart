@@ -35,6 +35,10 @@ spec:
       {{- end }}
       initContainers:
         - name: wait-for-db
+          {{- with $.Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: postgres:16-alpine
           command:
             - sh
@@ -45,6 +49,10 @@ spec:
                 sleep 2
               done
         - name: db-bootstrap
+          {{- with $.Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: postgres:16-alpine
           env:
             - name: PGHOST
@@ -122,6 +130,10 @@ spec:
                 GRANT USAGE, SELECT ON SEQUENCES TO :"app";
               SQL
         - name: run-migrations
+          {{- with $.Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ .Values.images.dbMigrations.repository }}:{{ .Values.images.dbMigrations.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.images.dbMigrations.pullPolicy }}
           env:
