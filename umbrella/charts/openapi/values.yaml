@@ -51,8 +51,11 @@ securityContext:
       - ALL
   seccompProfile:
     type: RuntimeDefault
-  # runAsNonRoot: true  # enable once images are verified to run as non-root
-  # readOnlyRootFilesystem: true
+  # Image has no USER directive; 65534 is alpine's "nobody".
+  runAsUser: 65534
+  runAsGroup: 65534
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
 
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
 service:
