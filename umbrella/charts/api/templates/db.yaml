@@ -16,8 +16,16 @@ spec:
       labels:
         {{- include "test.selectorLabels-db" . | nindent 8 }}
     spec:
+      {{- with .Values.db.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: postgres
+          {{- with .Values.db.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "timescale/timescaledb:latest-pg16"
           imagePullPolicy: IfNotPresent
           ports:

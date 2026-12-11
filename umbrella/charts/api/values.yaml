@@ -36,6 +36,20 @@ db:
     app: smotra_app
     aggregator: smotra_aggregator
   sslmode: disable
+  # Official timescaledb (alpine) image: postgres is uid/gid 70.
+  # fsGroup makes the data volume writable; an existing volume may need a one-time chown to 70.
+  podSecurityContext:
+    runAsUser: 70
+    runAsGroup: 70
+    fsGroup: 70
+    runAsNonRoot: true
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
 
 aggregation:
   # Commands are placeholders until the real jobs exist.
@@ -88,6 +102,18 @@ podAnnotations: {}
 # This is for setting Kubernetes Labels to a Pod.
 # For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
 podLabels: {}
+
+# Init containers (postgres client image, db-migrations) default to root, so uid is set explicitly.
+initSecurityContext:
+  runAsUser: 70
+  runAsGroup: 70
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
 
 podSecurityContext: {}
   # fsGroup: 2000

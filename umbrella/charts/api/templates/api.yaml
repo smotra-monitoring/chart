@@ -35,7 +35,7 @@ spec:
       {{- end }}
       initContainers:
         - name: wait-for-db
-          {{- with $.Values.securityContext }}
+          {{- with $.Values.initSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -49,7 +49,7 @@ spec:
                 sleep 2
               done
         - name: db-bootstrap
-          {{- with $.Values.securityContext }}
+          {{- with $.Values.initSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -130,7 +130,7 @@ spec:
                 GRANT USAGE, SELECT ON SEQUENCES TO :"app";
               SQL
         - name: run-migrations
-          {{- with $.Values.securityContext }}
+          {{- with $.Values.initSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
