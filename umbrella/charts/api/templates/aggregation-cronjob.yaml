@@ -23,7 +23,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: aggregation
-              {{- with $.Values.securityContext }}
+              {{- with $.Values.aggregation.securityContext }}
               securityContext:
                 {{- toYaml . | nindent 16 }}
               {{- end }}
