@@ -1,0 +1,21 @@
+name: Helm validate
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+
+      - name: Helm lint
+        run: helm lint ./umbrella --with-subcharts
+
+      - name: Helm template
+        run: helm template test ./umbrella
+        
