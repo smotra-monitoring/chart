@@ -3,7 +3,7 @@ frontend:
   image:
     repository: ghcr.io/smotra-monitoring/frontend
     pullPolicy: IfNotPresent
-    tag: "v0.3.0"
+    tag: "v0.3.2"
   httpRoute:
     hostnames:
       - frontend.smotra.net
@@ -13,11 +13,11 @@ api:
     api:
       repository: ghcr.io/smotra-monitoring/api-server
       pullPolicy: IfNotPresent
-      tag: "v0.6.3"
+      tag: "v0.6.5"
     dbMigrations:
       repository: ghcr.io/smotra-monitoring/db
       pullPolicy: IfNotPresent
-      tag: "v0.1.1"
+      tag: "v0.1.2"
     db:
       repository: timescale/timescaledb
       pullPolicy: IfNotPresent
@@ -25,7 +25,7 @@ api:
     http_limiter:
       repository: ghcr.io/smotra-monitoring/http-limiter
       pullPolicy: IfNotPresent
-      tag: "v0.4.0"
+      tag: "v0.4.1"
   httpRoute:
     hostnames:
       - api.smotra.net
@@ -51,7 +51,7 @@ openapi:
   image:
     repository: ghcr.io/smotra-monitoring/openapi
     pullPolicy: IfNotPresent
-    tag: "v0.3.0"
+    tag: "v0.3.1"
   httpRoute:
     hostnames:
       - openapi.smotra.net
