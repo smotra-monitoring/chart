@@ -154,7 +154,7 @@ spec:
                   key: database-password
       containers:
         - name: {{ .Chart.Name }}
-          {{- with .Values.securityContext }}
+          {{- with .Values.apiSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
