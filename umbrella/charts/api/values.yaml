@@ -153,6 +153,19 @@ securityContext:
   # runAsNonRoot: true  # enable once images are verified to run as non-root
   # readOnlyRootFilesystem: true
 
+# api-server image runs as 65534 (nobody); the shared securityContext above is also used by the aggregation CronJob.
+apiSecurityContext:
+  runAsUser: 65534
+  runAsGroup: 65534
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
 service:
   # This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types
@@ -221,12 +234,16 @@ volumes:
     configMap:
       name: app-config
       optional: false
+  - name: tmp
+    emptyDir: {}
 
 # Additional volumeMounts on the output Deployment definition.
 volumeMounts:
   - name: config-volume
     mountPath: "/app/config"
     readOnly: true
+  - name: tmp
+    mountPath: /tmp
 
 nodeSelector: {}
 
