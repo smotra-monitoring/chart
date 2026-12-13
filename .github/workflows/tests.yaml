@@ -18,4 +18,7 @@ jobs:
 
       - name: Helm template
         run: helm template test ./umbrella
+
+      - name: Helm dep update
+        run: helm dep update ./umbrella
         
