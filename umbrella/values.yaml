@@ -3,7 +3,7 @@ app:
   image:
     repository: ghcr.io/smotra-monitoring/app
     pullPolicy: IfNotPresent
-    tag: "v0.3.2"
+    tag: "v0.3.4"
   httpRoute:
     hostnames:
       - app.smotra.net
