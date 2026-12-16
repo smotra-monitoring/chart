@@ -1,4 +1,4 @@
-frontend:
+app:
   targetNamespace: app-smotra-net
   image:
     repository: ghcr.io/smotra-monitoring/app

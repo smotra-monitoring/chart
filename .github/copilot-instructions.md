@@ -10,7 +10,7 @@ The top-level chart (`smotra`) is an **umbrella chart** that composes three sub-
 
 | Sub-chart | Namespace | What it deploys |
 |-----------|-----------|-----------------|
-| `frontend` | `www-smotra-net` | Web frontend (static, stateless) |
+| `app` | `www-smotra-net` | Web frontend (static, stateless) |
 | `api` | `api-smotra-net` | API server + TimescaleDB (stateful) |
 | `openapi` | `openapi-smotra-net` | OpenAPI documentation site |
 

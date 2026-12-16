@@ -17,7 +17,7 @@ jobs:
         run: |
           VALUES_FILE="./umbrella/values.yaml"
 
-          APP_REPO=$(yq eval '.frontend.image.repository' $VALUES_FILE)
+          APP_REPO=$(yq eval '.app.image.repository' $VALUES_FILE)
           API_REPO=$(yq eval '.api.images.api.repository' $VALUES_FILE)
           DB_MIGRATION_REPO=$(yq eval '.api.images.dbMigrations.repository' $VALUES_FILE)
           OPENAPI_REPO=$(yq eval '.openapi.image.repository' $VALUES_FILE)
@@ -55,7 +55,7 @@ jobs:
         run: |
           VALUES_FILE="./umbrella/values.yaml"
           
-          CURRENT_APP=$(yq eval '.frontend.image.tag' $VALUES_FILE)
+          CURRENT_APP=$(yq eval '.app.image.tag' $VALUES_FILE)
           CURRENT_API=$(yq eval '.api.images.api.tag' $VALUES_FILE)
           CURRENT_DB_MIGRATION=$(yq eval '.api.images.dbMigrations.tag' $VALUES_FILE)
           CURRENT_OPENAPI=$(yq eval '.openapi.image.tag' $VALUES_FILE)
@@ -76,7 +76,7 @@ jobs:
           echo "HTTP Limiter: $CURRENT_HTTP_LIMITER -> $NEW_HTTP_LIMITER"
 
           # Update values.yaml atomically
-          yq eval -i ".frontend.image.tag = \"$NEW_APP\"" $VALUES_FILE
+          yq eval -i ".app.image.tag = \"$NEW_APP\"" $VALUES_FILE
           yq eval -i ".api.images.api.tag = \"$NEW_API\"" $VALUES_FILE
           yq eval -i ".api.images.dbMigrations.tag = \"$NEW_DB_MIGRATION\"" $VALUES_FILE
           yq eval -i ".api.images.http_limiter.tag = \"$NEW_HTTP_LIMITER\"" $VALUES_FILE

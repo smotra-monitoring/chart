@@ -5,9 +5,9 @@ type: application
 version: 0.16.1
 icon: "https://raw.githubusercontent.com/smotra-monitoring/logos/refs/heads/master/light_200_200.png"
 dependencies:
-  - name: frontend
+  - name: app
     version: 0.10.0
-    repository: "file://./charts/frontend"
+    repository: "file://./charts/app"
   - name: api
     version: 0.17.0
     repository: "file://./charts/api"
