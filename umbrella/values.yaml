@@ -1,12 +1,12 @@
 frontend:
-  targetNamespace: frontend-smotra-net
+  targetNamespace: app-smotra-net
   image:
     repository: ghcr.io/smotra-monitoring/frontend
     pullPolicy: IfNotPresent
     tag: "v0.3.2"
   httpRoute:
     hostnames:
-      - frontend.smotra.net
+      - app.smotra.net
 api:
   targetNamespace: api-smotra-net
   images:
