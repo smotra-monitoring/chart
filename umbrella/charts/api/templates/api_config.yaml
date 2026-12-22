@@ -32,7 +32,7 @@ data:
         level: info
         format: json
     auth:
-        frontend_callback_url: https://www.smotra.net/auth/callback
+        frontend_callback_url: https://app.smotra.net/auth/callback
         server_callback_url: https://api.smotra.net/v1/auth/oauth2/callback
         providers:
             auth0:
