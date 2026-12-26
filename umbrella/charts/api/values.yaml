@@ -166,6 +166,10 @@ apiSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+server:
+  # CIDRs of reverse proxies/load balancers whose forwarded headers are trusted; set per deployment.
+  trustedProxies: []
+
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
 service:
   # This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types

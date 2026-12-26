@@ -29,6 +29,9 @@ api:
   httpRoute:
     hostnames:
       - api.smotra.net
+  server:
+    trustedProxies:
+      - 172.16.18.32/27
   db:
     host: db-0.db
     port: 5432
