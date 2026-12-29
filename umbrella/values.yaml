@@ -31,7 +31,8 @@ api:
       - api.smotra.net
   server:
     trustedProxies:
-      - 172.16.18.32/27
+      - 172.16.18.32/27   # HAProxy
+      - 10.244.0.0/16     # Kubernetes cluster network
   db:
     host: db-0.db
     port: 5432
