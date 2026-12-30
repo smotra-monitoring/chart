@@ -87,6 +87,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: db
 {{- end }}
 
+{{- define "test.http-limiter.serviceName" -}}
+http-limiter
+{{- end }}
+
 {{- define "test.selectorLabels-http-limiter" -}}
 app.kubernetes.io/name: {{ include "test.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
