@@ -59,7 +59,7 @@ data:
         origin: https://app.smotra.net
     rate_limiter:
         enabled: true
-        url: http://rate-limiter/check
+        url: http://{{ include "test.http-limiter.serviceName" . }}/check
         timeout: 20ms                           # 1ms-20ms
         fail_open: true                         # allow requests when the limiter is down
         cache_429_sec: 15                       # min 5
